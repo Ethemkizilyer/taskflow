@@ -1,2 +1,6 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Project Path="TaskFlow.Api/TaskFlow.Api.csproj" />
 </Solution>

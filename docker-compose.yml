@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: taskflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: taskflowdb
+    ports:
+      - "5433:5432"
+    volumes:
+      - taskflow-pgdata:/var/lib/postgresql/data
+
+volumes:
+  taskflow-pgdata:

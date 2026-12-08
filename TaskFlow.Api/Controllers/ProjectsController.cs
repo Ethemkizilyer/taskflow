@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.Api.Contracts.Projects;
-using TaskFlow.Api.Domain;
+using TaskFlow.Api.Services;
 
 namespace TaskFlow.Api.Controllers;
 
@@ -8,89 +8,66 @@ namespace TaskFlow.Api.Controllers;
 [Route("api/[controller]")]
 public class ProjectsController : ControllerBase
 {
-    private static readonly List<Project> Projects = [];
-    private static int _nextId = 1;
+    private readonly IProjectService _projectService;
+
+    public ProjectsController(IProjectService projectService)
+    {
+        _projectService = projectService;
+    }
 
     [HttpGet]
-    public ActionResult<List<ProjectResponse>> GetAll()
+    public async Task<ActionResult<List<ProjectResponse>>> GetAll()
     {
-        var response = Projects.Select(MapToResponse).ToList();
-        return Ok(response);
+        return Ok(await _projectService.GetAllAsync());
     }
 
     [HttpGet("{id}")]
-    public ActionResult<ProjectResponse> GetById(int id)
+    public async Task<ActionResult<ProjectResponse>> GetById(int id)
     {
-        var project = Projects.FirstOrDefault(p => p.Id == id);
+        var project = await _projectService.GetByIdAsync(id);
 
         if (project is null)
         {
             return NotFound();
         }
 
-        return Ok(MapToResponse(project));
+        return Ok(project);
     }
 
     [HttpPost]
-    public ActionResult<ProjectResponse> Create(CreateProjectRequest request)
+    public async Task<ActionResult<ProjectResponse>> Create(CreateProjectRequest request)
     {
-        var project = new Project
-        {
-            Id = _nextId++,
-            Name = request.Name,
-            Description = request.Description,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        Projects.Add(project);
-
-        var response = MapToResponse(project);
+        var response = await _projectService.CreateAsync(request);
 
         return CreatedAtAction(
             nameof(GetById),
-            new { id = project.Id },
+            new { id = response.Id },
             response);
     }
 
     [HttpPut("{id}")]
-    public ActionResult<ProjectResponse> Update(int id, UpdateProjectRequest request)
+    public async Task<ActionResult<ProjectResponse>> Update(int id, UpdateProjectRequest request)
     {
-        var project = Projects.FirstOrDefault(p => p.Id == id);
+        var project = await _projectService.UpdateAsync(id, request);
 
         if (project is null)
         {
             return NotFound();
         }
 
-        project.Name = request.Name;
-        project.Description = request.Description;
-
-        return Ok(MapToResponse(project));
+        return Ok(project);
     }
 
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        var project = Projects.FirstOrDefault(p => p.Id == id);
+        var deleted = await _projectService.DeleteAsync(id);
 
-        if (project is null)
+        if (!deleted)
         {
             return NotFound();
         }
 
-        Projects.Remove(project);
-
         return NoContent();
-    }
-
-    private static ProjectResponse MapToResponse(Project project)
-    {
-        return new ProjectResponse
-        {
-            Id = project.Id,
-            Name = project.Name,
-            Description = project.Description,
-            CreatedAtUtc = project.CreatedAtUtc
-        };
     }
 }
