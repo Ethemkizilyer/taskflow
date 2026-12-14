@@ -9,5 +9,5 @@ public class TaskItem
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public int ProjectId { get; set; }
-    public Project Project { get; set; } = null;
+    public Project Project { get; set; } = null!;
 }
