@@ -1,18 +1,26 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TaskFlow.Api.Contracts.Tasks;
-using TaskStatus = TaskFlow.Api.Domain.TaskStatus;
 using TaskFlow.Api.Data;
 using TaskFlow.Api.Domain;
+using TaskStatus = TaskFlow.Api.Domain.TaskStatus;
 
 namespace TaskFlow.Api.Services;
 
 public class TaskService : ITaskService
 {
     private readonly AppDbContext _db;
+    private readonly IValidator<CreateTaskRequest> _createValidator;
+    private readonly IValidator<UpdateTaskRequest> _updateValidator;
 
-    public TaskService(AppDbContext db)
+    public TaskService(
+        AppDbContext db,
+        IValidator<CreateTaskRequest> createValidator,
+        IValidator<UpdateTaskRequest> updateValidator)
     {
         _db = db;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
 
     public async Task<List<TaskResponse>> GetByProjectIdAsync(int projectId)
@@ -26,7 +34,7 @@ public class TaskService : ITaskService
     public async Task<TaskResponse?> CreateAsync(int projectId, CreateTaskRequest request)
     {
         var projectExists = await _db.Projects.AnyAsync(p => p.Id == projectId);
-
+        await _createValidator.ValidateAndThrowAsync(request);
         if (!projectExists)
         {
             return null;
@@ -50,7 +58,7 @@ public class TaskService : ITaskService
     public async Task<TaskResponse?> UpdateAsync(int id, UpdateTaskRequest request)
     {
         var task = await _db.TaskItems.FindAsync(id);
-
+        await _updateValidator.ValidateAndThrowAsync(request);
         if (task is null)
         {
             return null;
