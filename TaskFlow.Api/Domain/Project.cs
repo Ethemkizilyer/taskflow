@@ -7,5 +7,8 @@ public class Project
     public string? Description { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
+    public int OwnerId { get; set; }
+    public User Owner { get; set; } = null!;
+
     public List<TaskItem> Tasks { get; set; } = [];
 }
