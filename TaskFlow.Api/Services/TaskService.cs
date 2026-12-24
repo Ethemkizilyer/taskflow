@@ -23,18 +23,21 @@ public class TaskService : ITaskService
         _updateValidator = updateValidator;
     }
 
-    public async Task<List<TaskResponse>> GetByProjectIdAsync(int projectId)
+    public async Task<List<TaskResponse>> GetByProjectIdAsync(int projectId, int userId)
     {
         return await _db.TaskItems
-            .Where(t => t.ProjectId == projectId)
+            .Where(t => t.ProjectId == projectId && t.Project.OwnerId == userId)
             .Select(t => MapToResponse(t))
             .ToListAsync();
     }
 
-    public async Task<TaskResponse?> CreateAsync(int projectId, CreateTaskRequest request)
+    public async Task<TaskResponse?> CreateAsync(int projectId, int userId, CreateTaskRequest request)
     {
-        var projectExists = await _db.Projects.AnyAsync(p => p.Id == projectId);
         await _createValidator.ValidateAndThrowAsync(request);
+
+        var projectExists = await _db.Projects
+            .AnyAsync(p => p.Id == projectId && p.OwnerId == userId);
+
         if (!projectExists)
         {
             return null;
@@ -55,10 +58,13 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    public async Task<TaskResponse?> UpdateAsync(int id, UpdateTaskRequest request)
+    public async Task<TaskResponse?> UpdateAsync(int id, int userId, UpdateTaskRequest request)
     {
-        var task = await _db.TaskItems.FindAsync(id);
         await _updateValidator.ValidateAndThrowAsync(request);
+
+        var task = await _db.TaskItems
+            .FirstOrDefaultAsync(t => t.Id == id && t.Project.OwnerId == userId);
+
         if (task is null)
         {
             return null;
@@ -73,9 +79,10 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, int userId)
     {
-        var task = await _db.TaskItems.FindAsync(id);
+        var task = await _db.TaskItems
+            .FirstOrDefaultAsync(t => t.Id == id && t.Project.OwnerId == userId);
 
         if (task is null)
         {

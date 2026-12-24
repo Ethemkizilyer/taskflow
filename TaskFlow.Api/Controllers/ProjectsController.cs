@@ -1,9 +1,12 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.Api.Contracts.Projects;
 using TaskFlow.Api.Services;
 
 namespace TaskFlow.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class ProjectsController : ControllerBase
@@ -15,16 +18,21 @@ public class ProjectsController : ControllerBase
         _projectService = projectService;
     }
 
+    private int GetUserId()
+    {
+        return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<ProjectResponse>>> GetAll()
     {
-        return Ok(await _projectService.GetAllAsync());
+        return Ok(await _projectService.GetAllAsync(GetUserId()));
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<ProjectResponse>> GetById(int id)
     {
-        var project = await _projectService.GetByIdAsync(id);
+        var project = await _projectService.GetByIdAsync(id, GetUserId());
 
         if (project is null)
         {
@@ -37,7 +45,7 @@ public class ProjectsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ProjectResponse>> Create(CreateProjectRequest request)
     {
-        var response = await _projectService.CreateAsync(request);
+        var response = await _projectService.CreateAsync(GetUserId(), request);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -48,7 +56,7 @@ public class ProjectsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<ProjectResponse>> Update(int id, UpdateProjectRequest request)
     {
-        var project = await _projectService.UpdateAsync(id, request);
+        var project = await _projectService.UpdateAsync(id, GetUserId(), request);
 
         if (project is null)
         {
@@ -61,7 +69,7 @@ public class ProjectsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var deleted = await _projectService.DeleteAsync(id);
+        var deleted = await _projectService.DeleteAsync(id, GetUserId());
 
         if (!deleted)
         {
